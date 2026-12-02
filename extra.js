@@ -17,6 +17,8 @@ document.head.appendChild(E('style',`
 .w.hid:not(.r).m{text-decoration:none}
 .w.pl{background:var(--tint);border-radius:.18em}
 #aud{display:none}#aud.on{display:flex}
+
+.rec-note{color:var(--muted);font-size:.92rem}.rec-live{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;margin:8px 0;border:1px solid var(--line);border-radius:8px}.rec-live span:last-child{color:var(--muted)}.rec-ayah-results{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:0 10px}.rec-ayah-row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.rec-ayah-row:first-child{border-top:0}.rec-ayah-row em{color:var(--muted);font-style:normal}.rec-review{margin:3px}.rec-testing .page .w{visibility:hidden}.rec-testing .page .sur{visibility:hidden}.rec-testing #hid{opacity:.55}.rec-testing .page{opacity:.9}#recDlg::backdrop{background:transparent}.rec-status{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:8px}.rec-transcript{min-height:70px;padding:10px;border:1px solid var(--line);border-radius:8px;direction:rtl;font:24px/1.9 Khatt,serif;white-space:pre-wrap}.rec-score{display:flex;gap:14px;align-items:baseline;margin:12px 0;font-size:1.05rem}.rec-score b{font-size:2rem;color:var(--accent)}.rec-missing{direction:rtl;font:22px/1.8 Khatt,serif}.recDlg{}
 dialog hr{border:0;border-top:1px solid var(--line)}
 dialog .row button[data-p]{min-height:34px}
 .mk{position:absolute;top:50%;transform:translateY(-50%);direction:ltr;text-align:right;white-space:nowrap;font:calc(var(--fs,40px)*.4)/1.15 Khatt,serif;color:var(--accent);pointer-events:none;z-index:3}.mk.r{left:100%;margin-left:8px;right:auto;text-align:left;font-size:calc(var(--fs,40px)*.62);line-height:1.15}
@@ -215,15 +217,88 @@ $('main').addEventListener('click',e=>{
   if(H.S.sim===false)return;const c=cov(k,i);if(c.length)showP(k,c);else if(M[k])show(k);
 });
 
-/* ---------- daily plan: Sabaq, Sabqi, Manzil ---------- */
-const pd=E('dialog');pd.innerHTML=`<h2>Today's Hifz plan</h2><p>Use this as a daily workflow: <b>Sabaq</b> is new memorization, <b>Sabqi</b> is recent revision, and <b>Manzil</b> is older revision. Mark a section done when you have completed it; the next plan then moves forward.</p><div id="pb"></div><hr><h2>Plan settings</h2><div class="row"><label>New pages a day <input id="pn" type="number" min="1" max="10" style="width:64px"></label><label>Sabqi: last <input id="pk" type="number" min="1" max="60" style="width:64px"> days</label><label>Manzil pages a day <input id="pm" type="number" min="0" max="40" style="width:64px"></label></div><div class="row"><label>Start new pages at page <input id="ps" type="number" min="1" max="548" style="width:72px"></label><label><select id="pr"><option value="1">Moving forward</option><option value="-1">Moving backward (like Juz 30 first)</option></select></label></div><div class="row"><button data-reset-plan>Reset today's plan</button><button data-progress>Open memorization progress</button><button data-x>Close</button></div>`;
+/* ---------- Hifz plan and progress: persistent Sabaq / Sabqi / Manzil ---------- */
+const pd=E('dialog');pd.id='planDlg';pd.innerHTML=`<h2>Hifz Plan</h2>
+<p>Your plan is saved in this browser. <b>Sabaq</b> is new memorization, <b>Sabqi</b> is recent revision, and <b>Manzil</b> is older revision. The app keeps a daily record of the pages assigned and whether each section was completed.</p>
+<div id="planMsg" role="status"></div><div id="pb"></div><hr>
+<h3>Plan settings</h3>
+<div class="row"><label>Sabaq pages/day <input id="pn" type="number" min="1" max="10" style="width:64px"></label>
+<label>Sabqi: revise memorized pages from last <input id="pk" type="number" min="1" max="60" style="width:64px"> days</label></div>
+<div class="row"><label>Manzil pages/day <input id="pm" type="number" min="0" max="40" style="width:64px"></label>
+<label>New Sabaq starts at page <input id="ps" type="number" min="1" max="548" style="width:72px"></label>
+<label><select id="pr"><option value="1">Move forward</option><option value="-1">Move backward</option></select></label></div>
+<h3>Manzil section</h3>
+<p>Choose the actual Mushaf section you want to revise as Manzil. This range is saved and is used every day instead of silently picking arbitrary old pages.</p>
+<div class="row"><label>From page <input id="mf" type="number" min="1" max="548" style="width:72px"></label><label>To page <input id="mt" type="number" min="1" max="548" style="width:72px"></label>
+<label><select id="md"><option value="1">Forward</option><option value="-1">Backward</option></select></label></div>
+<div class="row"><button data-save-settings>Save plan settings</button><button data-reset-plan>Regenerate today's plan</button><button data-progress="1">Open Progress</button><button data-x>Close</button></div>`;
 document.body.appendChild(pd);
-function plan(){const P=H.S.plan=Object.assign({n:1,k:7,m:5,start:1,dir:1,mp:0,day:null},H.S.plan||{}),t=loc(),d=H.S.done;if(!P.day||P.day.d!=t){const sab=[];let p=P.start;while(sab.length<P.n&&p>=1&&p<=548){if(!d[p])sab.push(p);p+=P.dir}const mem=Object.keys(d).map(Number).sort((a,b)=>a-b),rec=mem.filter(x=>d[x]!=t&&gap(d[x],t)<=P.k),old=mem.filter(x=>gap(d[x],t)>P.k),man=[];for(let i=0;i<Math.min(P.m,old.length);i++)man.push(old[(P.mp+i)%old.length]);P.day={d:t,sab,rec,man,oc:old.length}}return P}
-function planUI(){const P=plan(),D=P.day;const sec=(k,t,desc,a)=>`<div class="plan-section"><p><b>${t}</b> — ${desc}</p><div class="plan-list">${a.length?a.map(p=>`<div class="plan-item"><span>Page ${p}${H.S.done[p]?' ✓':''}</span><button data-p="${p}">Open</button></div>`).join(''):'<span>Nothing today.</span>'}</div><div class="row">${a.length?`<button data-d="${k}" ${D[k]?'disabled':''}>${D[k]?'Completed today':'Mark section done'}</button>`:''}</div></div>`;$('#pb').innerHTML=sec('s','Sabaq','new memorization',D.sab)+sec('q','Sabqi','recent revision',D.rec)+sec('m','Manzil','older revision',D.man);$('#pn').value=P.n;$('#pk').value=P.k;$('#pm').value=P.m;$('#ps').value=P.start;$('#pr').value=P.dir}
-pd.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return pd.close();if(b.dataset.progress){pd.close();return openProgress()}if(b.dataset.resetPlan){const P=plan();P.day=null;H.save();planUI();return}if(b.dataset.p){pd.close();return H.go(+b.dataset.p)}if(b.dataset.d){const P=plan(),k=b.dataset.d;if(k=='s')P.day.sab.forEach(p=>H.S.done[p]=loc());if(k=='q')P.day.rec.forEach(p=>H.S.done[p]=loc());if(k=='m')P.mp=(P.mp+P.day.man.length)%Math.max(1,P.day.oc);P.day[k]=1;H.save();planUI();H.render()}};
-pd.onchange=e=>{const P=plan(),g=id=>Math.max(0,parseInt($('#'+id).value)||0);P.n=Math.max(1,g('pn'));P.k=Math.max(1,g('pk'));P.m=g('pm');P.start=Math.min(548,Math.max(1,g('ps')));P.dir=parseInt($('#pr').value);P.day=null;H.save();planUI()};
-let progDlg=null;function openProgress(){if(!progDlg){progDlg=E('dialog');progDlg.id='progressDlg';document.body.appendChild(progDlg);progDlg.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x)progDlg.close();if(b.dataset.go)H.go(+b.dataset.go);if(b.dataset.clear){delete H.S.done[b.dataset.clear];H.save();renderProgress()}}}renderProgress();progDlg.showModal()}
-function renderProgress(){const d=H.S.done||{},pages=Object.keys(d).map(Number).sort((a,b)=>a-b),today=loc(),recent=pages.filter(p=>d[p]===today).length,pct=Math.round(pages.length/548*100),list=pages.slice().reverse().slice(0,100).map(p=>`<div class="plan-item"><span>Page ${p} — memorized ${d[p]}</span><span><button data-go="${p}">Open</button> <button data-clear="${p}">Unmark</button></span></div>`).join('');progDlg.innerHTML=`<h2>Memorization progress</h2><div class="progress-grid"><div class="progress-card"><b>${pages.length}</b>pages memorized</div><div class="progress-card"><b>${pct}%</b>of Mushaf</div><div class="progress-card"><b>${recent}</b>marked today</div></div><p>“Memorized” is stored per Mushaf page. Use the list below to review or remove a page from your memorized progress.</p><h3>Recent memorized pages</h3><div class="plan-list">${list||'<p>No pages marked memorized yet.</p>'}</div><div class="row"><button data-x>Close</button></div>`}
+
+const planDefaults={n:1,k:7,m:5,start:1,dir:1,mp:0,day:null,manFrom:1,manTo:548,manDir:1,history:{}};
+function pageLabel(pg){let si=0,ji=0;if(H.D?.surahPage)H.D.surahPage.forEach((sp,i)=>{if(sp<=pg)si=i});if(H.D?.juzPage)H.D.juzPage.forEach((jp,i)=>{if(jp<=pg)ji=i});return `Page ${pg} · Juz ${ji+1} · ${H.D?.surahs?.[si]||''}`;}
+function plan(){
+  const P=H.S.plan=Object.assign({},planDefaults,H.S.plan||{});
+  P.history=Object.assign({},P.history||{});
+  const t=loc(),d=H.S.done||{};
+  if(!P.day||P.day.d!==t){
+    const sab=[];let p=Number(P.start)||1;
+    while(sab.length<P.n&&p>=1&&p<=548){if(!d[p])sab.push(p);p+=P.dir}
+    const mem=Object.keys(d).map(Number).sort((a,b)=>a-b);
+    const rec=mem.filter(x=>d[x]!==t&&gap(d[x],t)<=P.k);
+    let mf=Math.max(1,Math.min(548,Number(P.manFrom)||1)),mt=Math.max(1,Math.min(548,Number(P.manTo)||548));
+    if(mf>mt)[mf,mt]=[mt,mf];
+    const old=mem.filter(x=>x>=mf&&x<=mt&&gap(d[x],t)>P.k);
+    const man=[];let mp=P.mp||0;
+    for(let i=0;i<Math.min(P.m,old.length);i++)man.push(old[(mp+i)%old.length]);
+    P.day={d:t,sab,rec,man,completed:{s:false,q:false,m:false},assigned:{s:[...sab],q:[...rec],m:[...man]},manSection:{from:mf,to:mt,direction:P.manDir}};
+    P.history[t]=JSON.parse(JSON.stringify(P.day));
+  }
+  return P;
+}
+function planUI(){
+  const P=plan(),D=P.day;
+  const sec=(k,t,desc,a,autoMem)=>`<div class="plan-section"><p><b>${t}</b> — ${desc}</p><div class="plan-list">${a.length?a.map(pg=>`<div class="plan-item"><span>${pageLabel(pg)}${H.S.done[pg]?' ✓':''}</span><span><button data-p="${pg}">Open</button></span></div>`).join(''):'<span>Nothing assigned.</span>'}</div><div class="row">${a.length?`<button data-d="${k}" ${D.completed?.[k]?'disabled':''}>${D.completed?.[k]?'Completed today':'Mark section complete'}</button>`:''}</div>${autoMem?'<small>Completing Sabaq records these pages as memorized.</small>':''}</div>`;
+  $('#pb').innerHTML=sec('s','Sabaq','new memorization',D.sab,true)+sec('q','Sabqi','recent memorization revision',D.rec,false)+sec('m','Manzil',`older revision · pages ${D.manSection?.from||P.manFrom}–${D.manSection?.to||P.manTo}`,D.man,false)+`<div class="plan-section"><p><b>Today's record</b></p><p>Saved as <b>${D.d}</b>. Sabaq: ${D.sab.length} pages · Sabqi: ${D.rec.length} pages · Manzil: ${D.man.length} pages.</p></div>`;
+  $('#pn').value=P.n;$('#pk').value=P.k;$('#pm').value=P.m;$('#ps').value=P.start;$('#pr').value=P.dir;$('#mf').value=P.manFrom;$('#mt').value=P.manTo;$('#md').value=P.manDir;
+}
+function savePlanSettings(){
+  const P=plan(),g=id=>Math.max(0,parseInt($('#'+id).value)||0);
+  P.n=Math.max(1,g('pn'));P.k=Math.max(1,g('pk'));P.m=g('pm');P.start=Math.min(548,Math.max(1,g('ps')));P.dir=parseInt($('#pr').value)||1;
+  P.manFrom=Math.min(548,Math.max(1,g('mf')));P.manTo=Math.min(548,Math.max(1,g('mt')));P.manDir=parseInt($('#md').value)||1;
+  if(P.manFrom>P.manTo)[P.manFrom,P.manTo]=[P.manTo,P.manFrom];
+  P.day=null;planUI();H.save();$('#planMsg').textContent='Plan settings saved. Today’s assignment has been updated.';
+}
+pd.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x!==undefined)return pd.close();
+  if(b.dataset.progress){pd.close();return openProgress()}
+  if(b.dataset.saveSettings!==undefined){savePlanSettings();return}
+  if(b.dataset.resetPlan!==undefined){const P=plan();P.day=null;planUI();H.save();$('#planMsg').textContent='Today’s plan was regenerated from your saved settings.';return}
+  if(b.dataset.p){pd.close();return H.go(+b.dataset.p)}
+  if(b.dataset.d){
+    const P=plan(),k=b.dataset.d,D=P.day;D.completed=D.completed||{};D.assigned=D.assigned||{s:[...D.sab],q:[...D.rec],m:[...D.man]};
+    if(k==='s')D.sab.forEach(pg=>H.S.done[pg]=loc());
+    D.completed[k]=true;
+    P.history[D.d]=JSON.parse(JSON.stringify(D));
+    if(k==='m'&&D.man.length){P.mp=(P.mp+D.man.length)%Math.max(1,Math.max(D.man.length,Object.keys(H.S.done||{}).length));}
+    H.save();planUI();H.render();
+  }
+};
+
+let progDlg=null;
+function openProgress(){
+  if(!progDlg){progDlg=E('dialog');progDlg.id='progressDlg';document.body.appendChild(progDlg);progDlg.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)progDlg.close();if(b.dataset.go)H.go(+b.dataset.go);if(b.dataset.clear){delete H.S.done[b.dataset.clear];H.save();renderProgress()}}}
+  renderProgress();progDlg.showModal();
+}
+window.openHifzPlan=()=>{planUI();pd.showModal()};
+window.openHifzProgress=()=>openProgress();
+function renderProgress(){
+  const d=H.S.done||{},pages=Object.keys(d).map(Number).sort((a,b)=>a-b),today=loc(),recent=pages.filter(p=>d[p]===today).length,pct=Math.round(pages.length/548*100);
+  const P=H.S.plan||planDefaults,hist=Object.values(P.history||{}).sort((a,b)=>String(b.d).localeCompare(String(a.d))),days=hist.length;
+  const sabaq=hist.reduce((n,x)=>n+(x.sab?.length||0),0),sabqi=hist.reduce((n,x)=>n+(x.rec?.length||0),0),manzil=hist.reduce((n,x)=>n+(x.man?.length||0),0);
+  const list=pages.slice().reverse().slice(0,150).map(p=>`<div class="plan-item"><span>${pageLabel(p)} — memorized ${d[p]}</span><span><button data-go="${p}">Open</button> <button data-clear="${p}">Unmark</button></span></div>`).join('');
+  const pageList=a=>(a||[]).join(', ')||'—';const history=hist.slice(0,30).map(x=>`<details class="plan-history"><summary><b>${x.d}</b> · Sabaq ${x.sab?.length||0} · Sabqi ${x.rec?.length||0} · Manzil ${x.man?.length||0}</summary><p><b>Sabaq:</b> ${esc(pageList(x.sab))}<br><b>Sabqi:</b> ${esc(pageList(x.rec))}<br><b>Manzil:</b> ${esc(pageList(x.man))}</p><p>${x.completed?.s?'Sabaq ✓ ':''}${x.completed?.q?'Sabqi ✓ ':''}${x.completed?.m?'Manzil ✓':''}</p></details>`).join('');
+  progDlg.innerHTML=`<h2>Memorization Progress</h2><div class="progress-grid"><div class="progress-card"><b>${pages.length}</b>pages memorized</div><div class="progress-card"><b>${pct}%</b>of Mushaf</div><div class="progress-card"><b>${recent}</b>marked today</div></div><div class="progress-grid"><div class="progress-card"><b>${sabaq}</b>Sabaq pages planned</div><div class="progress-card"><b>${sabqi}</b>Sabqi pages planned</div><div class="progress-card"><b>${manzil}</b>Manzil pages planned</div></div><p>Your memorized pages are stored in <b>Progress</b>, while the daily Sabaq/Sabqi/Manzil assignments are stored as dated plan records. The Manzil section is ${P.manFrom||1}–${P.manTo||548}.</p><h3>Recent plan records</h3><div class="plan-list">${history||'<p>No plan records yet. Open Plan and save your settings.</p>'}</div><h3>Memorized pages</h3><div class="plan-list">${list||'<p>No pages marked memorized yet.</p>'}</div><div class="row"><button data-x>Close</button></div>`;
+}
 /* ---------- audio: Sheikh Shuraym, repeat ---------- */
 const url=k=>{const[s,a]=k.split(':');return 'https://everyayah.com/data/Saood_ash-Shuraym_128kbps/'+s.padStart(3,'0')+a.padStart(3,'0')+'.mp3'};
 const rep=id=>$('#'+id).value;
@@ -263,8 +338,7 @@ $('#ap').onclick=()=>{
 
 /* ---------- header buttons ---------- */
 const bar=$('.ctl');
-[['mean','Meanings'],['plan','Plan'],['aub','Audio'],['sim','Mutashabihat'],['two','Two pages']].forEach(([id,t])=>{const b=E('button',t);b.id=id;bar.appendChild(b)});
-$('#plan').onclick=()=>{planUI();pd.showModal()};
+[['mean','Meanings'],['aub','Audio'],['sim','Mutashabihat'],['two','Two pages']].forEach(([id,t])=>{const b=E('button',t);b.id=id;bar.appendChild(b)});
 $('#aub').onclick=()=>{const on=$('#aud').classList.toggle('on');$('#aub').setAttribute('aria-pressed',on);if(!on&&playing)stop();dispatchEvent(new Event('resize'))};
 H.S.sim=true;H.save();$('#sim').setAttribute('aria-pressed',true);
 $('#sim').onclick=()=>{openCurrentMutashabihat()};
@@ -286,6 +360,7 @@ function setRub(j){
   V&&hook();
 }
 try{fetch('data/rub.json').then(r=>r.ok?r.json():0).then(j=>j&&setRub(j)).catch(()=>{})}catch(x){}
+function add(w,t){const m=E('span',t);m.className='mk';w.appendChild(m)}
 function marks(){
   Q('.mk').forEach(m=>m.remove());
   // One Rub/nisf/salasa marker per ayah. Attach it to the Mushaf line,
@@ -329,7 +404,7 @@ if(H.D)hook();
   const $=s=>document.querySelector(s), Q=s=>document.querySelectorAll(s), E=(t,h)=>{const e=document.createElement(t);e.innerHTML=h||'';return e};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const st=document.createElement('style');st.textContent=`
-    .sr{border-top:1px solid var(--line);padding:10px 0}.srhead{display:flex;justify-content:space-between;gap:10px;align-items:center}.srhead span{color:var(--muted);font-size:.85rem}.srtext{font-size:25px;line-height:1.9;margin-top:5px}.srtrans{margin-top:5px;line-height:1.7}.ayahbig{font-size:32px;line-height:2.1}.w.ayahhl{background:var(--ayah-highlight,rgba(30,120,220,.28));border-radius:.16em;box-shadow:none;transition:background .12s}.w.abm{text-decoration:underline dotted var(--accent) 2px;text-underline-offset:.3em}.w.hasayahnote::after{content:'📝';position:absolute;top:-.45em;right:-.25em;font:12px/1 system-ui,sans-serif;pointer-events:none}.aytheme{position:absolute;right:100%;margin-right:6px;color:var(--accent);font:12px/1.1 system-ui,sans-serif;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}.highlight-palette{display:none;gap:4px;align-items:center;margin-left:2px}.highlight-palette.on{display:flex}.highlight-color{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}.highlight-color.active{outline:2px solid var(--accent);outline-offset:2px}.highlight-color[data-color=blue]{background:#4d8dff}.highlight-color[data-color=red]{background:#ef6666}.highlight-color[data-color=yellow]{background:#f4d35e}.highlight-color[data-color=green]{background:#59b878}.mark-mode-active{background:var(--accent)!important;color:var(--paper)!important}.marks-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.marks-tabs button.active{background:var(--accent);color:var(--paper)}.marks-list{max-height:60vh;overflow:auto}.progress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.progress-card{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}.progress-card b{display:block;font-size:1.35rem}.plan-list{max-height:45vh;overflow:auto}.plan-item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.progress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.progress-card{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}.progress-card b{display:block;font-size:1.35rem}.plan-list{max-height:45vh;overflow:auto}.plan-item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.mark-row{border-top:1px solid var(--line);padding:10px 0}.mark-row-head{display:flex;justify-content:space-between;gap:10px}.mark-row small{color:var(--muted)}
+    .sr{border-top:1px solid var(--line);padding:10px 0}.srhead{display:flex;justify-content:space-between;gap:10px;align-items:center}.srhead span{color:var(--muted);font-size:.85rem}.srtext{font-size:25px;line-height:1.9;margin-top:5px}.srtrans{margin-top:5px;line-height:1.7}.ayahbig{font-size:32px;line-height:2.1}.mark-mode-active{background:var(--accent)!important;color:var(--paper)!important}.marks-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.marks-tabs button.active{background:var(--accent);color:var(--paper)}.marks-list{max-height:60vh;overflow:auto}.progress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.progress-card{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}.progress-card b{display:block;font-size:1.35rem}.plan-list{max-height:45vh;overflow:auto}.plan-item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.progress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.progress-card{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}.progress-card b{display:block;font-size:1.35rem}.plan-list{max-height:45vh;overflow:auto}.plan-item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.mark-row{border-top:1px solid var(--line);padding:10px 0}.mark-row-head{display:flex;justify-content:space-between;gap:10px}.mark-row small{color:var(--muted)}
     .full-reader header,.full-reader footer{display:none}.full-reader main{position:fixed;inset:0;z-index:5;margin:0;padding:58px 64px 24px;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:auto;background:var(--bg)}.full-reader .page{border:0;border-radius:0;box-shadow:none;min-height:0;height:auto;padding:12px 32px;justify-content:center;max-width:min(760px,calc(100vw - 128px));background:var(--paper)}.full-reader{overflow:hidden}.full-reader .line{height:calc(var(--fs,40px)*1.72)}.full-reader .hd,.full-reader .ft{display:none}.full-reader .page{font-size:1em}.full-reader dialog{z-index:20}.full-reader .full-exit{display:flex}.full-reader .full-meta{display:flex}.full-exit{display:none;position:fixed;z-index:100;top:14px;right:14px;width:44px;height:44px;min-height:44px;padding:0;align-items:center;justify-content:center;border-radius:50%;font-size:28px;line-height:1;background:var(--paper);border:1px solid var(--line);box-shadow:0 3px 14px rgba(0,0,0,.18)}.full-exit span{display:block;transform:translateY(-1px)}
     .full-meta{display:none;position:fixed;z-index:101;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 120px);padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--paper) 92%,transparent);color:var(--muted);font:12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px rgba(0,0,0,.08);pointer-events:none}.full-meta b{color:var(--ink);font-weight:650}.full-meta .sep{margin:0 6px;opacity:.45}
 @media(max-width:600px){.srhead{align-items:flex-start;flex-direction:column;gap:2px}.srtext{font-size:21px}.ayahbig{font-size:25px}.aytheme{right:auto;left:100%;margin:0 0 0 5px;max-width:70px}.full-reader main{padding:50px 6px 8px;overflow:auto}.full-reader .page{padding:4px 6px;max-width:calc(100vw - 12px)}.full-reader .line{height:calc(var(--fs,40px)*1.72)}.full-exit{top:8px;right:8px;width:40px;height:40px;font-size:25px}.full-meta{top:10px;left:8px;right:56px;transform:none;max-width:none;justify-content:center;font-size:11px}}
@@ -338,9 +413,7 @@ if(H.D)hook();
   const norm=s=>String(s??'').normalize('NFD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ئ/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه').replace(/[\s\u200f\u200e]+/g,' ').trim().toLowerCase();
   let idx=null, searchMode='all', markMode=null;
   const S=()=>H.S;
-  const ayahState=k=>{S().ayah=S().ayah||{};S().ayah[k]=Object.assign({bookmark:false,note:'',theme:'',highlight:false},S().ayah[k]||{});if(S().ayah[k].highlight===true)S().ayah[k].highlight='blue';return S().ayah[k]};
-  let highlightColor=S().highlightColor||'blue';
-  const setHighlightColor=c=>{highlightColor=c;S().highlightColor=c;H.save();Q('.highlight-color').forEach(b=>b.classList.toggle('active',b.dataset.color===c))};
+  const ayahState=k=>{S().ayah=S().ayah||{};S().ayah[k]=Object.assign({bookmark:false,note:'',theme:''},S().ayah[k]||{});return S().ayah[k]};
   const buildIndex=()=>{if(idx)return idx;const rows=[];if(!H.V||!H.D)return rows;Object.keys(H.V).forEach(k=>{const [s,a]=k.split(':').map(Number),v=H.V[k];rows.push({k,s,a,page:v.p,arabic:(v.t||[]).join(' '),urdu:window.MN&&MN.tu?MN.tu[k]||'':'',english:window.MN&&MN.te?MN.te[k]||'':''})});idx=rows;return rows};
   const loadTranslations=()=>{if(window.MN)return Promise.resolve(window.MN);return fetch('data/meanings.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{window.MN=j;return j})};
 
@@ -355,17 +428,119 @@ if(H.D)hook();
   const showTheme=k=>{ensureThemeDialog();const st=ayahState(k),r=H.V[k],[s,a]=k.split(':').map(Number);$('#themeBody').innerHTML=`<h2>Theme — ${esc(H.D.surahs[s-1])} ${s}:${a}</h2><p class="ar ayahbig">${esc((r.t||[]).join(' '))}</p><label style="display:block">Theme code / name<input id="ath" value="${esc(st.theme)}" placeholder="e.g. sabr, dua, warning" style="width:100%;margin-top:6px"></label><div class="row" style="margin-top:10px"><button data-save="${esc(k)}">Save theme</button><button data-x>Close</button><button data-go="${r.p}">Go to Mushaf page</button></div>`;$('#themeDlg').showModal()};
   const saveTheme=k=>{const st=ayahState(k);st.theme=$('#ath')?.value.trim()||'';S().ayah[k]=st;H.save();applyAyahMarks();$('#themeDlg').close()};
 
-  const activateMode=mode=>{markMode=markMode===mode?null:mode;['bookmark','notes','theme','highlight'].forEach(x=>{const b=$(`#mark-${x}`);if(b)b.classList.toggle('mark-mode-active',markMode===x)});const pal=$('#highlightPalette');if(pal)pal.classList.toggle('on',markMode==='highlight');};
-  const selectAyah=k=>{if(!markMode)return;if(markMode==='bookmark'){const st=ayahState(k);st.bookmark=!st.bookmark;S().ayah[k]=st;H.save();applyAyahMarks();return}if(markMode==='highlight'){const st=ayahState(k);st.highlight=st.highlight===highlightColor?false:highlightColor;S().ayah[k]=st;H.save();applyAyahMarks();return}if(markMode==='notes'){showNote(k);markMode=null;activateMode(null);return}if(markMode==='theme'){showTheme(k);markMode=null;activateMode(null);return}};
+  const activateMode=mode=>{markMode=markMode===mode?null:mode;['bookmark','notes','theme'].forEach(x=>{const b=$(`#mark-${x}`);if(b)b.classList.toggle('mark-mode-active',markMode===x)});};
+  const selectAyah=k=>{if(!markMode)return;if(markMode==='bookmark'){const st=ayahState(k);st.bookmark=!st.bookmark;S().ayah[k]=st;H.save();applyAyahMarks();return}if(markMode==='notes'){showNote(k);markMode=null;activateMode(null);return}if(markMode==='theme'){showTheme(k);markMode=null;activateMode(null);return}};
 
   const ensureMarksDialog=()=>{if($('#marksDlg'))return;document.body.appendChild(E('dialog',`<h2>My Marks</h2><div class="marks-tabs"><button data-tab="bookmarks">Bookmarks</button><button data-tab="notes">Notes</button><button data-tab="themes">Themes</button></div><div id="marksList" class="marks-list"></div><div class="row"><button data-x>Close</button></div>`));const d=[...document.querySelectorAll('dialog')].find(x=>x.querySelector('#marksList'));d.id='marksDlg';d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)d.close();if(b.dataset.tab)renderMarks(b.dataset.tab);if(b.dataset.go){d.close();H.go(+b.dataset.go)}if(b.dataset.delete)deleteMark(b.dataset.delete,b.dataset.kind)};};
-  const deleteMark=(k,kind)=>{const data=S().ayah||{};const st=data[k];if(!st)return;if(kind==='bookmark')st.bookmark=false;if(kind==='note')st.note='';if(kind==='theme')st.theme='';if(!st.bookmark&&!st.note&&!st.theme&&!st.highlight)delete data[k];H.save();applyAyahMarks();const active=document.querySelector('#marksDlg .marks-tabs button.active')?.dataset.tab||kind+'s';renderMarks(active==='bookmarks'?'bookmarks':active==='notes'?'notes':'themes');};
+  const deleteMark=(k,kind)=>{const data=S().ayah||{};const st=data[k];if(!st)return;if(kind==='bookmark')st.bookmark=false;if(kind==='note')st.note='';if(kind==='theme')st.theme='';if(!st.bookmark&&!st.note&&!st.theme)delete data[k];H.save();applyAyahMarks();const active=document.querySelector('#marksDlg .marks-tabs button.active')?.dataset.tab||kind+'s';renderMarks(active==='bookmarks'?'bookmarks':active==='notes'?'notes':'themes');};
   const renderMarks=tab=>{ensureMarksDialog();Q('#marksDlg .marks-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const list=$('#marksList'),data=S().ayah||{},items=Object.keys(data).filter(k=>{const s=data[k]||{};return tab==='bookmarks'?s.bookmark:tab==='notes'?s.note:tab==='themes'?s.theme:false}).sort((a,b)=>{const [as,aa]=a.split(':').map(Number),[bs,ba]=b.split(':').map(Number);return as-bs||aa-ba});if(!items.length){list.innerHTML=`<p>No ${tab} saved yet.</p>`;return}list.innerHTML=items.map(k=>{const [s,a]=k.split(':').map(Number),r=H.V[k],st=data[k];const kind=tab==='bookmarks'?'bookmark':tab==='notes'?'note':'theme';return `<div class="mark-row"><div class="mark-row-head"><b>${esc(H.D.surahs[s-1])} ${s}:${a}</b><small>Mushaf page ${r?.p??''}</small></div>${tab==='notes'?`<div>${esc(st.note)}</div>`:''}${tab==='themes'?`<div><b>${esc(st.theme)}</b></div>`:''}<div class="row"><button data-go="${r?.p??1}">Go to Mushaf page</button><button data-delete="${esc(k)}" data-kind="${kind}">Delete</button></div></div>`}).join('')};
   const openMarks=tab=>{ensureMarksDialog();renderMarks(tab||'bookmarks');$('#marksDlg').showModal()};
 
-  const applyAyahMarks=()=>{if(!H.V)return;Q('.w[data-v]').forEach(w=>{const st=S().ayah&&S().ayah[w.dataset.v]||{};const color=st.highlight===true?'blue':st.highlight;w.classList.toggle('ayahhl',!!color);if(color)w.style.setProperty('--ayah-highlight',({blue:'rgba(77,141,255,.30)',red:'rgba(239,102,102,.30)',yellow:'rgba(244,211,94,.38)',green:'rgba(89,184,120,.30)'}[color]||'rgba(77,141,255,.30)'));else w.style.removeProperty('--ayah-highlight');w.classList.toggle('abm',!!st.bookmark);w.classList.remove('hasayahnote');w.dataset.theme=st.theme||''});Q('.aytheme').forEach(x=>x.remove());Q('.page .w[data-ayah-start="1"]').forEach(w=>{const st=S().ayah&&S().ayah[w.dataset.v]||{};if(st.note)w.classList.add('hasayahnote');if(st.theme){const m=document.createElement('span');m.className='aytheme';m.textContent=st.theme;m.title='Theme: '+st.theme;w.appendChild(m)}})};
+  const applyAyahMarks=()=>{if(!H.V)return;Q('.w[data-v]').forEach(w=>{const st=S().ayah&&S().ayah[w.dataset.v]||{};w.classList.remove('ayahhl');w.removeAttribute('data-highlight');w.style.removeProperty('--ayah-highlight');w.classList.toggle('abm',!!st.bookmark);w.classList.remove('hasayahnote');w.dataset.theme=st.theme||''});Q('.aytheme').forEach(x=>x.remove());Q('.page .w[data-ayah-start="1"]').forEach(w=>{const st=S().ayah&&S().ayah[w.dataset.v]||{};if(st.note)w.classList.add('hasayahnote');if(st.theme){const m=document.createElement('span');m.className='aytheme';m.textContent=st.theme;m.title='Theme: '+st.theme;w.appendChild(m)}})};
 
-  const addToolbarButtons=()=>{const bar=document.querySelector('.ctl');if(!bar)return;[['bookmark','Bookmark'],['notes','Notes'],['theme','Theme'],['highlight','Highlight']].forEach(([id,label])=>{if($(`#mark-${id}`))return;const b=document.createElement('button');b.id=`mark-${id}`;b.textContent=label;b.onclick=()=>activateMode(id);bar.appendChild(b)});if(!$('#highlightPalette')){const pal=document.createElement('span');pal.id='highlightPalette';pal.className='highlight-palette';pal.setAttribute('aria-label','Highlight color');['blue','red','yellow','green'].forEach(c=>{const b=document.createElement('button');b.type='button';b.className='highlight-color';b.dataset.color=c;b.title=c[0].toUpperCase()+c.slice(1);b.setAttribute('aria-label',b.title);b.onclick=e=>{e.stopPropagation();setHighlightColor(c)};pal.appendChild(b)});bar.appendChild(pal)}setHighlightColor(S().highlightColor||highlightColor);if(!$('#myMarks')){const b=document.createElement('button');b.id='myMarks';b.textContent='My Marks';b.onclick=()=>openMarks('bookmarks');bar.appendChild(b)}if(!$('#progress')){const b=document.createElement('button');b.id='progress';b.textContent='Progress';b.onclick=()=>openProgress();bar.appendChild(b)}if(!$('#progress')){const b=document.createElement('button');b.id='progress';b.textContent='Progress';b.onclick=()=>openProgress();bar.appendChild(b)}if(!$('#qsearch')){const b=document.createElement('button');b.id='qsearch';b.textContent='Search';b.onclick=()=>{ensureSearchDialog();$('#sq').value='';$('#sstatus').textContent='';$('#sresults').innerHTML='';$('#searchDlg').showModal();setTimeout(()=>$('#sq').focus(),0)};bar.appendChild(b)}if(!$('#full')){const f=document.createElement('button');f.id='full';f.textContent='Full page';f.setAttribute('aria-pressed',!!S().full);f.onclick=toggleFull;bar.appendChild(f)}};
+  /* ---------- Hifz Recitation Test v2 ---------- */
+  let recDlg=null,recState={running:false,rec:null,target:[],source:'page',transcript:'',interim:''};
+  const recNorm=s=>String(s||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g,'').replace(/[ٱإأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[ـ]/g,'').replace(/[^\u0600-\u06FF\s]/g,' ').replace(/\s+/g,' ').trim();
+  const recWords=s=>recNorm(s).split(/\s+/).filter(Boolean);
+  const recSpeech=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
+  const recPageAyahs=p=>Object.keys(H.V||{}).filter(k=>H.V[k]?.p===p).sort((a,b)=>{const [as,aa]=a.split(':').map(Number),[bs,ba]=b.split(':').map(Number);return as-bs||aa-ba});
+  const recTargets=source=>{
+    if(source==='page')return recPageAyahs(H.page||1);
+    const d=plan().day||{};
+    if(source==='sabaq')return [...new Set((d.sab||[]).flatMap(recPageAyahs))];
+    if(source==='sabqi')return [...new Set((d.rec||[]).flatMap(recPageAyahs))];
+    if(source==='manzil')return [...new Set((d.man||[]).flatMap(recPageAyahs))];
+    return recState.target||[];
+  };
+  const recPassage=keys=>keys.map(k=>({k,text:(H.V[k]?.t||[]).join(' '),page:H.V[k]?.p||0}));
+  const recAlign=(expected,actual)=>{
+    const n=expected.length,m=actual.length;
+    if(!n)return {count:0,matched:[],missing:[],accuracy:0,extra:m};
+    // LCS alignment is used instead of a simple position comparison because
+    // speech recognition may omit a word or insert an extra word.
+    const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+    for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=expected[i-1]===actual[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+    const matched=[];let i=n,j=m;
+    while(i&&j){
+      if(expected[i-1]===actual[j-1]){matched.push([i-1,j-1]);i--;j--;}
+      else if(dp[i-1][j]>=dp[i][j-1])i--;else j--;
+    }
+    matched.reverse();
+    const good=new Set(matched.map(x=>x[0]));
+    const actualGood=new Set(matched.map(x=>x[1]));
+    return {count:dp[n][m],matched,missing:expected.map((w,x)=>({w,x})).filter(x=>!good.has(x.x)),extra:actual.map((w,x)=>({w,x})).filter(x=>!actualGood.has(x.x)),accuracy:Math.round(dp[n][m]/n*100)};
+  };
+  const recEnsure=()=>{
+    if(recDlg)return recDlg;
+    recDlg=E('dialog');recDlg.id='recDlg';
+    recDlg.innerHTML=`<h2>Hifz Recitation Test</h2>
+      <p class="rec-note">Recite from memory. This test checks recognized Quranic words and sequence; it does <b>not</b> judge Tajweed or pronunciation quality.</p>
+      <div class="row"><label>Test <select id="recSource"><option value="page">Current page</option><option value="sabaq">Today's Sabaq</option><option value="sabqi">Today's Sabqi</option><option value="manzil">Today's Manzil</option></select></label></div>
+      <div id="recTargetInfo"></div>
+      <div class="rec-status" id="recStatus">Ready. The Quran text will be hidden while the test is running.</div>
+      <div class="rec-live"><span id="recTimer">00:00</span><span id="recLiveState">Ready</span></div>
+      <div class="rec-transcript" id="recTranscript" aria-live="polite"></div>
+      <div id="recResult"></div>
+      <div class="row"><button id="recStart">Start recitation</button><button id="recStop" disabled>Stop</button><button data-x>Close</button></div>`;
+    document.body.appendChild(recDlg);
+    recDlg.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined){recStop();recDlg.close();document.body.classList.remove('rec-testing');}};
+    $('#recSource').onchange=()=>{if(recState.running)return;recPrepare($('#recSource').value)};
+    $('#recStart').onclick=recStart;$('#recStop').onclick=recStop;
+    return recDlg;
+  };
+  const recPrepare=source=>{
+    recState.source=source;recState.target=recTargets(source);recState.transcript='';recState.interim='';
+    const passages=recPassage(recState.target),ps=[...new Set(passages.map(x=>x.page).filter(Boolean))];
+    const info=recState.target.length
+      ? `<p><b>${recState.target.length} ayahs</b> · ${ps.length} page${ps.length===1?'':'s'}${ps.length?` · Page${ps.length===1?'':'s'} ${ps.join(', ')}`:''}</p>`
+      : `<p>No passage is available. For Sabaq/Sabqi/Manzil, create today's Plan first.</p>`;
+    $('#recTargetInfo').innerHTML=info;$('#recStatus').textContent=recState.target.length?'Ready. Quran text is hidden during the test.':'No test passage selected.';$('#recLiveState').textContent='Ready';$('#recTimer').textContent='00:00';$('#recTranscript').textContent='';$('#recResult').innerHTML='';$('#recStart').disabled=!recState.target.length;
+  };
+  const recTimerStart=()=>{recState.startedAt=Date.now();clearInterval(recState.timer);recState.timer=setInterval(()=>{const sec=Math.floor((Date.now()-recState.startedAt)/1000);$('#recTimer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`},250)};
+  const recTimerStop=()=>{clearInterval(recState.timer);recState.timer=null};
+  const recStart=()=>{
+    const SR=recSpeech();
+    if(!SR){$('#recStatus').innerHTML='<b>Speech recognition is not available in this browser.</b><br>Use a recent Chrome or Edge browser and allow microphone access.';return;}
+    if(!recState.target.length)return;
+    recState.transcript='';recState.interim='';recState.running=true;recState.startedAt=Date.now();
+    $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recResult').innerHTML='';$('#recTranscript').textContent='';$('#recLiveState').textContent='Listening';
+    document.body.classList.add('rec-testing');recTimerStart();
+    const r=new SR();recState.rec=r;r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
+    r.onstart=()=>{$('#recStatus').textContent='Listening… Recite the selected passage from memory.'};
+    r.onerror=e=>{if(!recState.running)return;recState.running=false;recTimerStop();$('#recStart').disabled=false;$('#recStop').disabled=true;$('#recLiveState').textContent='Error';$('#recStatus').textContent='Microphone/speech recognition error: '+(e.error||'unknown')+'. Try Start again.';document.body.classList.remove('rec-testing');};
+    r.onresult=e=>{let final='',interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0]?.transcript||'';if(e.results[i].isFinal)final+=t+' ';else interim+=t+' ';}if(final)recState.transcript+=(recState.transcript?' ':'')+final.trim();recState.interim=interim.trim();$('#recTranscript').textContent=(recState.transcript||'')+(recState.interim?' '+recState.interim:'')};
+    r.onend=()=>{if(recState.running){try{r.start()}catch(e){}}};
+    try{r.start()}catch(e){recState.running=false;recTimerStop();document.body.classList.remove('rec-testing');$('#recStart').disabled=false;$('#recStop').disabled=true;$('#recLiveState').textContent='Error';$('#recStatus').textContent='Could not start microphone recognition.';}
+  };
+  const recStop=()=>{
+    if(!recState.rec){return}
+    recState.running=false;recTimerStop();try{recState.rec.onend=null;recState.rec.stop()}catch(e){}
+    $('#recStart').disabled=false;$('#recStop').disabled=true;$('#recLiveState').textContent='Checking';$('#recStatus').textContent='Recitation stopped. Aligning your recitation with the expected ayahs…';document.body.classList.remove('rec-testing');
+    recEvaluate();
+  };
+  const recEvaluate=()=>{
+    const passages=recPassage(recState.target),expected=[];passages.forEach((p,pi)=>recWords(p.text).forEach(w=>expected.push({w,k:p.k,page:p.page,pi})));
+    const actual=recWords(recState.transcript),al=recAlign(expected.map(x=>x.w),actual),byAyah=passages.map((p,pi)=>({p,pi,expected:expected.filter(x=>x.pi===pi)}));
+    const matchedByExpected=new Set(al.matched.map(x=>x[0]));
+    const ayahResults=byAyah.map(({p,expected:ew})=>{const miss=ew.filter((x,idx)=>!matchedByExpected.has(expected.indexOf(x))).map(x=>x.w);const hit=ew.length-miss.length;return {k:p.k,page:p.page,expected:ew.length,matched:hit,accuracy:ew.length?Math.round(hit/ew.length*100):0,missing:miss.slice(0,12)}});
+    const weak=ayahResults.filter(x=>x.accuracy<85),overall=al.accuracy;
+    const stamp=new Date().toISOString();H.S.recitation=H.S.recitation||{tests:[]};
+    H.S.recitation.tests.unshift({at:stamp,source:recState.source,target:[...recState.target],accuracy:overall,matched:al.count,expected:expected.length,weak:weak.map(x=>({k:x.k,accuracy:x.accuracy,missing:x.missing}))});
+    H.S.recitation.tests=H.S.recitation.tests.slice(0,50);H.save();
+    let html=`<div class="rec-score"><b>${overall}%</b><span>${al.count} of ${expected.length} expected words matched</span></div>`;
+    html+=`<h3>Ayah-by-ayah result</h3><div class="rec-ayah-results">${ayahResults.map(x=>`<div class="rec-ayah-row"><span><b>${esc(x.k)}</b> · page ${x.page}</span><span><b>${x.accuracy}%</b>${x.missing.length?` · <em>${esc(x.missing.join(' · '))}</em>`:' · ✓'}</span></div>`).join('')}</div>`;
+    if(weak.length)html+=`<p><b>Needs review:</b> ${weak.map(x=>`<button class="rec-review" data-go="${x.page}">${esc(x.k)} · ${x.accuracy}%</button>`).join(' ')}</p>`;
+    else html+='<p><b>No ayah fell below the 85% review threshold.</b></p>';
+    if(al.extra.length)html+=`<details><summary>Possible extra/unmatched recognized words</summary><p class="rec-missing">${esc(al.extra.slice(0,30).map(x=>x.w).join(' · '))}</p></details>`;
+    html+=`<details><summary>Show recognized text</summary><p class="ur">${esc(recState.transcript||'—')}</p></details><details><summary>Reveal expected passage</summary><div class="ur">${passages.map(x=>`<p><b>${esc(x.k)}</b> — ${esc(x.text)}</p>`).join('')}</div></details>`;
+    $('#recResult').innerHTML=html;$('#recResult').onclick=e=>{const b=e.target.closest('[data-go]');if(b)H.go(+b.dataset.go)};$('#recStatus').textContent='Test complete. Review weak ayahs and retest them.';$('#recLiveState').textContent='Complete';
+  };
+  const openRecitation=()=>{const d=recEnsure();d.showModal();recPrepare($('#recSource')?.value||'page')};
+  const addToolbarButtons=()=>{const bar=document.querySelector('.ctl');if(!bar)return;let tools=$('#toolsBtn');let menu=$('#toolsMenu');if(!tools){tools=document.createElement('button');tools.id='toolsBtn';tools.textContent='Tools';tools.setAttribute('aria-expanded','false');bar.appendChild(tools);menu=document.createElement('div');menu.id='toolsMenu';menu.className='tools-menu';document.body.appendChild(menu);tools.onclick=e=>{e.stopPropagation();const on=menu.classList.toggle('on');tools.setAttribute('aria-expanded',String(on))};document.addEventListener('click',e=>{if(!e.target.closest('#toolsMenu,#toolsBtn')){menu.classList.remove('on');tools.setAttribute('aria-expanded','false')}})}
+    const add=(id,label,fn)=>{if($('#'+id))return;const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=()=>{menu.classList.remove('on');tools.setAttribute('aria-expanded','false');fn()};menu.appendChild(b)};
+    add('mark-bookmark','Bookmark',()=>activateMode('bookmark'));add('mark-notes','Notes',()=>activateMode('notes'));add('mark-theme','Theme',()=>activateMode('theme'));add('mark-recite','Recite',openRecitation);add('myMarks','My Marks',()=>openMarks('bookmarks'));add('progress','Progress',()=>window.openHifzProgress());add('qsearch','Search',()=>{ensureSearchDialog();$('#sq').value='';$('#sstatus').textContent='';$('#sresults').innerHTML='';$('#searchDlg').showModal();setTimeout(()=>$('#sq').focus(),0)});add('full','Full page',toggleFull);
+    if(!$('#planTool'))add('planTool','Plan',()=>window.openHifzPlan());
+  };
   const ensureFullMeta=()=>{let m=$('#fullMeta');if(!m){m=document.createElement('div');m.id='fullMeta';m.className='full-meta';document.body.appendChild(m)}const p=H.page||1;let si=0;H.D.surahPage.forEach((sp,i)=>{if(sp<=p)si=i});let ji=0;H.D.juzPage.forEach((jp,i)=>{if(jp<=p)ji=i});let first=null;const pg=H.D.pages[p-1]||[];for(const l of pg){if(l[0]===0&&l[3]){first=l[3].split(':').map(Number);break}}let ruku='';if(first&&window.R){const [s,a]=first;let bestA=0,bestN='';Object.keys(window.R).forEach(k=>{const [rs,ra]=k.split(':').map(Number);if(rs===s&&ra<=a&&ra>=bestA){bestA=ra;bestN=window.R[k]}});if(bestN)ruku='Ruku '+bestN}m.innerHTML=`<b>Juz ${ji+1}</b><span class="sep">·</span><b>${esc(H.D.surahs[si]||'')}</b><span class="sep">·</span>Page ${p}<span class="sep">·</span>${ruku||'Ruku —'}`;m.style.display=H.S.full?'flex':'none';return m};
   const ensureFullExit=()=>{let b=$('#fullExit');if(!b){b=document.createElement('button');b.id='fullExit';b.className='full-exit';b.type='button';b.setAttribute('aria-label','Exit full page');b.title='Exit full page';b.innerHTML='<span aria-hidden="true">×</span>';b.onclick=()=>setFull(false);document.body.appendChild(b)}b.style.display=S().full?'flex':'none';return b};
   const setFull=on=>{S().full=!!on;H.save();document.body.classList.toggle('full-reader',S().full);const b=$('#full');if(b)b.setAttribute('aria-pressed',String(S().full));ensureFullExit();ensureFullMeta();if(H.render)H.render();ensureFullExit();ensureFullMeta();if(S().full)window.scrollTo(0,0)};const toggleFull=()=>setFull(!S().full);const fullOnLoad=()=>{document.body.classList.toggle('full-reader',!!S().full);const b=$('#full');if(b)b.setAttribute('aria-pressed',String(!!S().full));ensureFullExit();ensureFullMeta()};

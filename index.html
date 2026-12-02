@@ -13,11 +13,11 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0d1513;--paper:#15201d;--ink:#e6efe9;--muted:#93a79f;--accent:#5fc3a6;--tint:rgba(95,195,166,.14);--mask:rgba(95,195,166,.24);--line:#2a3a35}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 10px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 10px}
 .top{display:flex;align-items:center;gap:10px}
 h1{font-size:1.05rem;margin:0;font-weight:650}
 #prog{color:var(--muted);font-size:.85rem;flex:1}
-.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.ctl{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}.ctl button,.ctl select,.ctl input{min-height:34px;padding:0 8px;font-size:.9rem}.tools-menu{display:none;position:fixed;z-index:30;top:58px;right:10px;min-width:180px;max-width:calc(100vw - 20px);padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16)}.tools-menu.on{display:flex;flex-direction:column}.tools-menu button{text-align:left;border:0;border-radius:7px;background:transparent;min-height:36px}.tools-menu button:hover{background:var(--tint)}
 button,select,input{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 10px}
 button{cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
@@ -28,10 +28,11 @@ label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85re
 main{padding:12px 10px 8px;display:flex;justify-content:center;gap:30px;align-items:flex-start}
 .page[hidden]{display:none}
 #load{color:var(--muted);padding:40px 10px;text-align:center;max-width:32em}
-.page{padding:12px 32px;background:var(--paper);border:3px double var(--accent);border-radius:4px;display:flex;flex-direction:column}
+.page{padding:10px 28px;background:var(--paper);border:3px double var(--accent);border-radius:4px;display:flex;flex-direction:column}
 .page.short{justify-content:center}
 .page.done{border-style:solid}
-.line{position:relative;display:flex;justify-content:space-between;align-items:center;direction:rtl;white-space:nowrap;font-size:var(--fs,40px);height:calc(var(--fs,40px)*1.7)}
+/* IndoPak Mushaf lines: keep the original 16-line breaks, but do not stretch every word to both edges. Center each line with a restrained, consistent natural word gap. */
+.line{position:relative;display:flex;justify-content:center;align-items:center;gap:.22em;direction:rtl;white-space:nowrap;font-size:var(--fs,40px);height:calc(var(--fs,40px)*1.7)}
 .line.c{justify-content:center;gap:.22em}
 .w{flex:none;font-family:Khatt,serif;line-height:1.7;cursor:default}
 .w.hid:not(.r){color:transparent;background:var(--mask);border-radius:.18em;cursor:pointer}
@@ -141,7 +142,7 @@ function fit(){
   const P=el2.hidden?[el]:[el2,el],n=P.length,G=document.body.classList.contains('full-reader')?12:64;
   let max=1;
   P.forEach(p=>{p.style.setProperty('--fs','40px');
-    p.querySelectorAll('.line:not(.sur):not(.c)').forEach(d=>{let w=0;const ws=d.querySelectorAll('.w');ws.forEach(c=>w+=c.offsetWidth);w+=(ws.length-1)*8;max=Math.max(max,w)})});
+    p.querySelectorAll('.line:not(.sur):not(.c)').forEach(d=>{let w=0;const ws=d.querySelectorAll('.w');ws.forEach(c=>w+=c.offsetWidth);w+=(ws.length-1)*8.8;max=Math.max(max,w)})});
   const full=document.body.classList.contains('full-reader');const side=full?(innerWidth<=600?12:128):50;const aw=Math.min((innerWidth-side-(n-1)*30)/n-G,700);
   const ah=innerHeight-$('header').offsetHeight-$('footer').offsetHeight-86;
   const fs=Math.max(10,Math.min(40*aw/max,ah/(16*LH),60));
