@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarteel Path: learn tajweed</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0f4c45">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f8f5;--card:#fff;--ink:#12302c;--line:#cfe0d9;--main:#0f4c45;--on:#fff;--mark:#b4235a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1b19;--card:#142825;--ink:#e6f1ed;--line:#2b4641;--main:#7fd0bd;--on:#08211d;--mark:#ff8fb5;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Alegreya Sans',system-ui,sans-serif}
+header,main,nav{max-width:720px;margin:auto;padding:12px 16px}
+h1{margin:0;font-size:1.5rem;color:var(--main)}
+nav{display:flex;gap:6px;position:sticky;top:0;background:var(--bg)}
+nav button{flex:1}
+button{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+button.on{background:var(--main);color:var(--on)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700}
+.ex{border-top:1px solid var(--line);padding:10px 0;text-align:center}
+.ar{font-family:'Amiri Quran',serif;font-size:2rem;line-height:2.2;color:var(--mark);margin:0}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;direction:rtl}
+.letters button{font-family:'Amiri Quran',serif;font-size:1.8rem}
+audio{width:100%;margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>Tarteel Path</h1><div id="prog"></div></header>
+<nav>
+<button data-t="learn">Lessons</button><button data-t="letters">Letters</button><button data-t="quiz">Quiz</button>
+</nav>
+<main id="view"></main>
+<script>
+// Each example: [Arabic, note, surah, ayah]
+const L=[
+["Makharij: where letters come from","Ibn al-Jazari counts 17 exit points in five areas: the empty space of the mouth and throat (long vowels), the throat, the tongue, the lips and the nasal passage (ghunnah). Open the Letters tab to study each letter.",[]],
+["Heavy and light letters","Seven letters are always heavy (full mouth): خ ص ض غ ط ق ظ. Raise the back of the tongue.",[["ٱلصِّرَٰطَ","Heavy ṣād and ṭā",1,6]]],
+["Noon sakin and tanween: izhar","Before ء ه ع ح غ خ, pronounce the noon clearly, with no extra ghunnah.",[["مِنْ خَوْفٍ","Clear noon before khā",106,4]]],
+["Noon sakin and tanween: idgham","Before ي ر م ل و ن, merge the noon into the next letter. ي ن م و keep ghunnah; ل ر do not. Inside a single word (such as دُنْيَا) keep the noon clear.",[["مَن يَقُولُ","With ghunnah",2,8],["مِّن رَّبِّهِمْ","Without ghunnah",2,5]]],
+["Noon sakin and tanween: iqlab","Before ب, turn the noon into a hidden meem with ghunnah.",[["مِنۢ بَعْدِ","Noon sounds like meem",2,27]]],
+["Noon sakin and tanween: ikhfa","Before the other 15 letters, hide the noon: between clear and merged, with ghunnah for about 2 counts.",[["مِن شَرِّ","Hidden noon before shīn",113,2]]],
+["Meem sakin","Before ب: hide with ghunnah (ikhfa shafawi). Before م: merge with ghunnah (idgham). Before any other letter: clear (izhar).",[["تَرْمِيهِم بِحِجَارَةٍ","Ikhfa shafawi",105,4],["أَطْعَمَهُم مِّن","Idgham shafawi",106,4],["أَلَمْ تَرَ","Izhar shafawi",105,1]]],
+["Ghunnah on doubled noon and meem","Hold the nasal sound for 2 counts on نّ and مّ.",[["إِنَّآ","Doubled noon",108,1],["عَمَّ","Doubled meem",78,1]]],
+["Qalqalah","The letters ق ط ب ج د get a slight bounce when they have sukoon, more strongly when you stop on them.",[["أَحَدٌ","Stop on dāl",112,1],["ٱلْفَلَقِ","Stop on qāf",113,1]]],
+["Madd: lengthening","Natural madd is 2 counts. In Hafs by way of ash-Shatibiyyah, connected and separated madd are usually 4 or 5 counts, and lazim is 6.",[["قَالَ","Natural, 2",2,30],["جَآءَ","Connected (muttasil), 4 or 5",110,1],["إِنَّآ أَعْطَيْنَٰكَ","Separated (munfasil), 4 or 5",108,1],["ٱلضَّآلِّينَ","Necessary (lazim), 6",1,7]]],
+["Rules of rā","Usually heavy with fatha or damma and light with kasra. A rā sakin after an original kasra is usually light, with exceptions before heavy letters.",[["رَبِّ","Heavy",1,2],["فِرْعَوْنَ","Light",2,49]]],
+["Lam in the name Allah","Heavy after fatha or damma, light after kasra.",[["قُلْ هُوَ ٱللَّهُ","Heavy",112,1],["بِسْمِ ٱللَّهِ","Light",1,1]]],
+["Sun and moon lam","The lam of ال merges into sun letters and stays clear before moon letters.",[["ٱلشَّمْسِ","Sun letter",91,1],["ٱلْقَمَرُ","Moon letter",54,1]]],
+["Stopping (waqf) signs","مـ you must stop. لا do not stop here. ج either is fine. صلى continuing is better. قلى stopping is better. ∴ ∴ stop at one of the two, not both. When stopping, the final short vowel becomes sukoon.",[]]];
+const M=[["Empty space of mouth and throat","ا","The long vowels (also و and ي when they are long)"],["Deepest throat","ء ه",""],["Middle throat","ع ح",""],["Top of throat","غ خ",""],["Back of tongue, soft palate","ق","ك is just in front of ق"],["Back of tongue, a little forward","ك",""],["Middle of tongue, hard palate","ج ش ي",""],["Side of tongue against upper molars","ض",""],["Edge near tongue tip, upper gums","ل",""],["Tongue tip, upper gum","ن",""],["Tongue tip and its top, near rā","ر","Do not trill repeatedly"],["Tongue tip, roots of upper front teeth","ط د ت",""],["Tongue tip, near lower front teeth","ص ز س","Whistling letters"],["Tongue tip, edges of upper front teeth","ظ ذ ث",""],["Inner lower lip, upper teeth","ف",""],["Both lips","ب م و",""]];
+const Q=[["Noon sakin before ب is…",["Iqlab","Izhar","Idgham"]],["Noon sakin before ح is…",["Izhar","Ikhfa","Iqlab"]],["Noon sakin before ش is…",["Ikhfa","Izhar","Idgham"]],["Idgham without ghunnah uses…",["ل and ر","م and ن","و and ي"]],["Which is a qalqalah letter?",["د","س","م"]],["Meem sakin before ب is…",["Ikhfa shafawi","Izhar shafawi","Idgham"]],["Natural madd lasts…",["2 counts","4 counts","6 counts"]],["Madd lazim lasts…",["6 counts","2 counts","3 counts"]],["The lam of Allah after kasra is…",["Light","Heavy","Silent"]],["Which letter is always heavy?",["ق","ك","ت"]],["Where does ف come from?",["Lower lip and upper teeth","Throat","Both lips"]],["The sign لا means…",["Do not stop here","You must stop","Either is fine"]]];
+const $=s=>document.querySelector(s),view=$('#view');
+let done={},best=0,rec,url,tab='learn';
+try{done=JSON.parse(localStorage.done||'{}');best=+localStorage.best||0}catch(e){}
+function save(){try{localStorage.done=JSON.stringify(done);localStorage.best=best}catch(e){}progress()}
+function progress(){$('#prog').textContent=`${Object.values(done).filter(Boolean).length} of ${L.length} lessons done. Best quiz: ${best}/${Q.length}`}
+const player=new Audio(),pad=n=>String(n).padStart(3,'0');
+function play(s,a){player.src=`https://everyayah.com/data/Husary_128kbps/${pad(s)}${pad(a)}.mp3`;player.play().catch(()=>alert('Audio needs an internet connection.'))}
+async function record(b){
+ if(rec&&rec.state=='recording'){rec.stop();return}
+ player.pause();
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+  rec=new MediaRecorder(st);
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());b.textContent='Record again';if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));let a=b.parentNode.parentNode.querySelector('audio');if(!a){a=document.createElement('audio');a.controls=true;b.parentNode.after(a)}a.src=url};
+  rec.start();b.textContent='Stop recording';
+ }catch(e){alert('Allow microphone access to record.')}
+}
+function learn(){
+ view.innerHTML=L.map(([t,d,x],i)=>`<details><summary>${done[i]?'✓ ':''}${t}</summary><p>${d}</p>${x.map(([a,n,s,y])=>`<div class="ex"><p class="ar" lang="ar" dir="rtl">${a}</p><div>${n} (${s}:${y})</div><div class="row"><button onclick="play(${s},${y})">Play full ayah</button><button onclick="record(this)">Record yourself</button></div></div>`).join('')}<button onclick="done[${i}]=!done[${i}];save();this.textContent=done[${i}]?'Marked done':'Mark as done'">${done[i]?'Marked done':'Mark as done'}</button></details>`).join('')
+}
+function letters(){
+ view.innerHTML=`<p>Tap a letter. To feel its exit point, say it with sukoon after a hamza, for example أَبْ.</p><div class="letters">${M.flatMap((m,i)=>m[1].split(' ').map(c=>`<button onclick="info(${i},'${c}')">${c}</button>`)).join('')}</div><div id="info" aria-live="polite"></div>`
+}
+function info(i,c){$('#info').innerHTML=`<p class="ar" style="text-align:center">${c}</p><p><b>${M[i][0]}.</b> ${M[i][2]}</p>`;$('#info').scrollIntoView({block:'nearest'})}
+function quiz(){
+ let n=0,score=0;const set=[...Q].sort(()=>Math.random()-.5);
+ const next=()=>{
+  if(n==set.length){best=Math.max(best,score);save();view.innerHTML=`<h2>You scored ${score} of ${n}</h2><button onclick="quiz()">Try again</button>`;return}
+  const[q,o]=set[n];view.innerHTML=`<h2>${q}</h2><p>Question ${n+1} of ${set.length}</p>`;
+  [...o].sort(()=>Math.random()-.5).forEach(a=>{const b=document.createElement('button');b.textContent=a;b.style.cssText='display:block;width:100%;margin:8px 0';b.onclick=()=>{view.querySelectorAll('button').forEach(x=>x.disabled=true);const ok=a==o[0];if(ok)score++;view.insertAdjacentHTML('beforeend',`<p>${ok?'Correct.':'The answer is '+o[0]+'.'}</p>`);const k=document.createElement('button');k.textContent='Continue';k.onclick=()=>{if(tab=='quiz'){n++;next()}};view.append(k)};view.append(b)})
+ };next()
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;player.pause();if(rec&&rec.state=='recording')rec.stop();document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b));({learn,letters,quiz})[tab]()});
+progress();$('nav button').click();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
