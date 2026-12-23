@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "app": "Tarteel Path | ترتیل",
+    "riwayah": "Hafs 'an Asim",
+    "mushaf_definition": {
+      "en": "Mushaf (مصحف) means the written copy of the Qur'an.",
+      "ur": "مصحف سے مراد قرآنِ مجید کا تحریری نسخہ ہے۔"
+    },
+    "version": "v3.1-corrected"
+  },
+  "rules": [
+    {
+      "id": "qalqalah",
+      "title_en": "Qalqalah (Qutb Jad: ق، ط، ب، ج، د)",
+      "title_ur": "قلقلہ (قطب جد: ق، ط، ب، ج، د)",
+      "rule_summary_en": "Echoing bounce occurs ONLY when one of the five letters (ق، ط، ب، ج، د) carries sukoon (mid-verse: Sughra; on stop: Kubra).",
+      "counterexample": {
+        "arabic": "قُلْ",
+        "surah": "Al-Ikhlas",
+        "surah_number": 112,
+        "ayah": 1,
+        "waqf_wasl": "word/stop",
+        "why_not_qalqalah_en": "Qaf carries a dammah (not sukoon), and Lam carries the sukoon and is not a Qalqalah letter."
+      },
+      "examples": [
+        {
+          "arabic": "يَقْطَعُونَ",
+          "surah": "Al-Baqarah",
+          "surah_number": 2,
+          "ayah": 27,
+          "waqf_wasl": "wasl (continue)",
+          "type": "Sughra"
+        },
+        {
+          "arabic": "أَحَدْ",
+          "from_word": "أَحَدٌ",
+          "surah": "Al-Ikhlas",
+          "surah_number": 112,
+          "ayah": 4,
+          "waqf_wasl": "waqf (stop)",
+          "type": "Kubra"
+        },
+        {
+          "arabic": "حَبْلٌ",
+          "surah": "Al-Masad",
+          "surah_number": 111,
+          "ayah": 5,
+          "waqf_wasl": "wasl / stop",
+          "type": "Sughra / Kubra"
+        }
+      ]
+    },
+    {
+      "id": "idgham_no_ghunnah",
+      "title_en": "Idgham without Ghunnah (ل، ر)",
+      "title_ur": "ادغام بلا غنہ (ل، ر)",
+      "rule_summary_en": "Noon Sakinah or Tanween merges completely into Lam or Ra without nasalization (ghunnah).",
+      "examples": [
+        {
+          "arabic": "مِن رَّبِّهِمْ",
+          "surah": "Al-Baqarah",
+          "surah_number": 2,
+          "ayah": 5,
+          "waqf_wasl": "wasl (continue)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Qaida and Mushaf Imtehan (Corrected Bank)",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Which Mushaf word (Mushaf = written copy of the Qur'an) from Surah Al-Ikhlas (112:4) contains a Qalqalah letter in a qualifying position when stopping?",
+      "options": [
+        "أَحَدٌ (when stopping as أَحَدْ)",
+        "قُلْ",
+        "هُوَ",
+        "الصَّمَدُ"
+      ],
+      "answer": "أَحَدٌ (when stopping as أَحَدْ)"
+    },
+    {
+      "id": "q2",
+      "question": "Why is قُلْ (Surah Al-Ikhlas, 112:1) NOT a valid Mashq example for Qalqalah?",
+      "options": [
+        "Qaf carries a dammah and lam is not a Qalqalah letter",
+        "Lam cancels Qalqalah on every preceding letter",
+        "Qaf is always silent in Madani script"
+      ],
+      "answer": "Qaf carries a dammah and lam is not a Qalqalah letter"
+    },
+    {
+      "id": "q3",
+      "question": "Which pairing correctly matches a Mushaf example with its Surah name?",
+      "options": [
+        "حَبْلٌ — Surah Al-Masad (111:5)",
+        "قُلْ — Surah Al-Masad (111:5)",
+        "أَحَدٌ — Surah Al-Falaq (113:1)"
+      ],
+      "answer": "حَبْلٌ — Surah Al-Masad (111:5)"
+    }
+  ]
+}
