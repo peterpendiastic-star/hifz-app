@@ -1,66 +1,116 @@
 <!doctype html>
-<html lang="en" dir="ltr">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tarteel Path | ترتیل</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f4c45" />
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f7f5f0; color: #162220; }
-    header { background: #0f4c45; color: #fff; padding: 16px 20px; }
-    .note { background: #e8f1ef; border-left: 4px solid #0f4c45; padding: 12px 16px; margin: 16px 20px; border-radius: 6px; }
-    main { padding: 0 20px 32px; max-width: 900px; }
-    .card { background: #fff; border: 1px solid #dfd9ce; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    .ar { font-size: 28px; direction: rtl; text-align: right; unicode-bidi: isolate; }
-    .meta { font-size: 13px; color: #475855; margin-top: 4px; }
-    .warn { background: #fff4e5; border-left: 4px solid #b45309; padding: 10px 12px; margin-top: 10px; border-radius: 4px; font-size: 14px; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>Tarteel Path | ترتیل</h1>
-    <p>Hafs ‘an Asim Qaida &amp; Mushaf Practice (Surah-Labeled &amp; Audited)</p>
-  </header>
-
-  <div class="note" id="mushaf-note">
-    <strong>Mushaf (مصحف):</strong> The written copy of the Qur'an. / مصحف سے مراد قرآنِ مجید کا تحریری نسخہ ہے۔
-  </div>
-
-  <main id="app">Loading verified Qaida &amp; Mushaf data...</main>
-
-  <script>
-    async function loadApp() {
-      const app = document.getElementById('app');
-      try {
-        const res = await fetch('./data/qaida_mushaf_final.json');
-        const data = await res.json();
-        const note = document.getElementById('mushaf-note');
-        if (data.meta && data.meta.mushaf_definition) {
-          note.innerHTML = `<strong>Mushaf (مصحف):</strong> ${data.meta.mushaf_definition.en} / ${data.meta.mushaf_definition.ur}`;
-        }
-        app.innerHTML = data.rules.map(rule => {
-          const examplesHtml = (rule.examples || []).map(ex => `
-            <div class="card">
-              <div class="ar">${ex.arabic}</div>
-              <div class="meta">Surah ${ex.surah} (${ex.surah_number}:${ex.ayah}) • ${ex.waqf_wasl}${ex.type ? ' • ' + ex.type : ''}</div>
-            </div>
-          `).join('');
-          const counterHtml = rule.counterexample ? `
-            <div class="warn">
-              <strong>Not Qalqalah — ${rule.counterexample.arabic}</strong> (Surah ${rule.counterexample.surah} ${rule.counterexample.surah_number}:${rule.counterexample.ayah}): ${rule.counterexample.why_not_qalqalah_en}
-            </div>
-          ` : '';
-          return `<section><h2>${rule.title_en}</h2><p>${rule.rule_summary_en}</p>${examplesHtml}${counterHtml}</section>`;
-        }).join('');
-      } catch (e) {
-        app.textContent = 'Could not load ./data/qaida_mushaf_final.json. Serve over HTTP or check file paths.';
-      }
-    }
-    loadApp();
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-  </script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarteel Path | ترتیل</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f8f5;--card:#fff;--ink:#12302c;--line:#cfe0d9;--main:#0f4c45;--on:#fff;--g:#087f23;--i:#8e24aa;--q:#0277bd;--m:#c62828;--d:#b26a00;--s:#888}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1b19;--card:#142825;--ink:#e6f1ed;--line:#2b4641;--main:#7fd0bd;--on:#08211d;--g:#6fdc7c;--i:#e29bf0;--q:#6cc8ff;--m:#ff8a80;--d:#ffc166}}
+body{margin:0 auto;max-width:720px;padding:10px;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+[lang=ur]{font-family:'Noto Nastaliq Urdu',serif;line-height:2.3}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1}
+button,input{font:inherit;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button.on{background:var(--main);color:var(--on)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.ar{font-family:'Amiri Quran',serif;font-size:2rem;line-height:2.4;direction:rtl;text-align:right}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;direction:rtl}.grid button{font:1.8rem 'Amiri Quran',serif}
+b{font-weight:400}.now{border:3px solid var(--main)}[data-w]{cursor:pointer}select{font:inherit;padding:7px}audio{width:100%}
+.ghunnah,.idgham_ghunnah,.idgham_shafawi{color:var(--g)}.ikhafa,.ikhafa_shafawi,.iqlab{color:var(--i)}.qalaqah{color:var(--q)}
+.madda_normal,.madda_permissible,.madda_necessary,.madda_obligatory_mottasel,.madda_obligatory_monfasel{color:var(--m)}
+.idgham_wo_ghunnah,.idgham_mutajanisayn,.idgham_mutaqaribayn,.laam_shamsiyah{color:var(--d)}.ham_wasl,.slnt,.silent{color:var(--s)}
+</style></head><body>
+<nav id="nav"></nav><main id="v"></main>
+<script>
+const $=s=>document.querySelector(s),v=$('#v');
+let U=0,tab=0,S=1,rec,url,load=0;try{U=+localStorage.u||0}catch(e){}
+const t=a=>a[U],P=new Audio(),p=n=>String(n).padStart(3,'0');
+const say=()=>alert(t(['Audio could not play. Check your internet.','آواز نہیں چلی۔ انٹرنیٹ چیک کریں۔']));
+function play(u,fallback){P.src=u;P.play().catch(fallback||say)}
+const ayah=(s,a)=>play(`https://everyayah.com/data/Husary_128kbps/${p(s)}${p(a)}.mp3`);
+// Rule: [classes, colour name, rule name, how to say it]
+const R=[
+[['ghunnah'],['Green','سبز'],['Ghunnah','غنہ'],['On نّ or مّ, close the mouth position of the letter and let the sound flow through the nose for 2 counts.','نّ یا مّ پر آواز کو ناک میں لے جا کر دو حرکت تک روکیں۔']],
+[['idgham_ghunnah','idgham_shafawi'],['Green','سبز'],['Idgham with ghunnah','ادغام مع الغنہ'],['Merge noon sakin or tanween into ي ن م و (or meem sakin into م) with a 2-count nasal sound.','نون ساکن یا تنوین کو ي ن م و میں (یا میم ساکن کو م میں) غنہ کے ساتھ ملا دیں۔']],
+[['ikhafa','ikhafa_shafawi'],['Purple','جامنی'],['Ikhfa','اخفاء'],['Hide the noon: the tongue does not touch fully; hold ghunnah while preparing for the next letter. For meem before ب, close the lips lightly.','نون کو چھپا کر پڑھیں: زبان پوری طرح نہ لگے، غنہ کرتے ہوئے اگلے حرف کی تیاری کریں۔ ب سے پہلے میم میں ہونٹ نرمی سے ملائیں۔']],
+[['iqlab'],['Purple','جامنی'],['Iqlab','اقلاب'],['Before ب, change the noon sound to a hidden meem with ghunnah.','ب سے پہلے نون کی آواز کو میم سے بدل کر غنہ کے ساتھ اخفاء کریں۔']],
+[['qalaqah'],['Blue','نیلا'],['Qalqalah','قلقلہ'],['ق ط ب ج د with sukoon: give a short echoing bounce, without adding a vowel.','ق ط ب ج د ساکن ہوں تو آواز میں ہلکی جنبش دیں، حرکت نہ بنائیں۔']],
+[['madda_normal','madda_permissible','madda_obligatory_mottasel','madda_obligatory_monfasel','madda_necessary'],['Red','سرخ'],['Madd','مد'],['Stretch the vowel. Natural: 2 counts. Connected or separated: 4 or 5. Necessary: 6. When stopping (arid): 2, 4 or 6.','آواز کو لمبا کریں۔ مد اصلی: 2۔ متصل و منفصل: 4 یا 5۔ لازم: 6۔ وقف کی مد (عارض): 2، 4 یا 6۔']],
+[['idgham_wo_ghunnah','idgham_mutajanisayn','idgham_mutaqaribayn','laam_shamsiyah'],['Orange','نارنجی'],['Merging without ghunnah, sun lam','ادغام بلا غنہ، لام شمسی'],['Skip the first letter and double the next one.','پہلے حرف کو اگلے میں ملا کر اگلے کو تشدید سے پڑھیں۔']],
+[['ham_wasl','slnt','silent'],['Grey','سرمئی'],['Silent or joining hamza','خاموش حرف / ہمزۃ الوصل'],['Silent when joining from the word before.','پچھلے لفظ سے ملاتے وقت نہیں پڑھا جاتا۔']]];
+// Letter: letters, place, then per letter surah.ayah.word
+const M=[
+['ا',['Empty space of mouth and throat (long alif)','جوفِ دہن (الف مدہ)'],'1.4.1'],
+['ء ه',['Deepest throat','حلق کا نچلا حصہ (سینے کی طرف)'],'2.3.2 1.6.1'],
+['ع ح',['Middle throat','حلق کا درمیان'],'1.5.2 1.2.1'],
+['غ خ',['Top of throat, near the mouth','حلق کا اوپر والا حصہ'],'1.7.6 103.2.4'],
+['ق ك',['Back of tongue on soft palate; ك slightly forward','زبان کی جڑ اور تالو؛ ک ذرا آگے'],'113.1.4 108.1.3'],
+['ج ش ي',['Middle of tongue on hard palate','زبان کا درمیان اور تالو'],'105.2.2 113.2.2 1.7.4'],
+['ض',['Side of tongue on upper molars','زبان کی کروٹ اور اوپر کی داڑھیں'],'1.7.9'],
+['ل ن ر',['Tongue tip area on the upper gums, each at its own spot','زبان کا کنارہ اور اوپر کے مسوڑھے، ہر حرف کی اپنی جگہ'],'112.1.1 1.7.3 108.2.3'],
+['ط د ت',['Tongue tip on roots of upper front teeth','زبان کی نوک اور اوپر کے دانتوں کی جڑ'],'97.5.4 112.1.4 110.1.5'],
+['ص ز س',['Tongue tip near lower front teeth, whistling','زبان کی نوک اور نیچے کے دانت، سیٹی والی آواز'],'110.1.3 99.1.2 1.1.1'],
+['ظ ذ ث',['Tongue tip on edges of upper front teeth','زبان کی نوک اور اوپر کے دانتوں کا کنارہ'],'94.3.3 1.7.2 108.1.3'],
+['ف',['Inner lower lip with upper teeth','نچلا ہونٹ اور اوپر کے دانت'],'105.1.7'],
+['ب م و',['Both lips','دونوں ہونٹ'],'2.4.9 1.2.1 1.4.2']];
+function record(b){P.onended=null;
+ if(rec&&rec.state=='recording'){rec.stop();return}
+ P.pause();
+ navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{const c=[];rec=new MediaRecorder(st);rec.ondataavailable=e=>c.push(e.data);
+ rec.onstop=()=>{st.getTracks().forEach(x=>x.stop());b.textContent=t(['Record again','دوبارہ ریکارڈ']);if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob(c,{type:rec.mimeType}));let a=b.parentNode.querySelector('audio')||b.parentNode.appendChild(document.createElement('audio'));a.controls=true;a.src=url};
+ rec.start();b.textContent=t(['Stop','روکیں'])}).catch(()=>alert(t(['Allow the microphone.','مائیکروفون کی اجازت دیں۔'])))}
+// Colour letters without splitting words (split words lose their joins on iPhone)
+const HL=window.CSS&&CSS.highlights&&window.Highlight,H={};
+if(HL){const C=[['#087f23','#6fdc7c'],0,['#8e24aa','#e29bf0'],0,['#0277bd','#6cc8ff'],['#c62828','#ff8a80'],['#b26a00','#ffc166'],['#888','#999']];C[1]=C[0];C[3]=C[2];
+ const css=d=>R.map((r,i)=>r[0].map(c=>`::highlight(${c}){color:${C[i][d]}}`).join('')).join('');
+ document.head.appendChild(document.createElement('style')).textContent=css(0)+`@media(prefers-color-scheme:dark){${css(1)}}`;
+ R.forEach(r=>r[0].forEach(c=>CSS.highlights.set(c,H[c]=new Highlight())))}
+const mark=x=>x.replace(/<rule class=(\w+)>/g,'<b class="$1">').replace(/<\/rule>/g,'</b>'),clear=()=>Object.values(H).forEach(h=>h.clear());
+function paint(box){box.querySelectorAll('[data-t]').forEach(e=>{let text='';const l=[];e.childNodes.forEach(n=>{const a=text.length;text+=n.textContent;if(n.className)l.push([n.className,a,text.length])});
+ e.textContent=text;e.dataset.r=l.map(x=>x[0]).join(' ');
+ if(!HL){if(l[0])e.className=l[0][0];return}
+ l.forEach(([c,a,b])=>{if(H[c]){const g=new Range();g.setStart(e.firstChild,a);g.setEnd(e.firstChild,b);H[c].add(g)}})})}
+const load_q=async()=>{if(!Q){const r=await fetch('quran.json');if(!r.ok)throw 0;Q=await r.json()}};
+// Extra rules with a full-ayah example [surah, ayah]
+const X=[[['Izhar','اظہار'],['Noon sakin or tanween before ء ه ع ح غ خ, and meem sakin before letters other than م and ب, is read clearly.','نون ساکن یا تنوین ء ه ع ح غ خ سے پہلے، اور میم ساکن م اور ب کے علاوہ حروف سے پہلے صاف پڑھیں۔'],[106,4]],
+[['Heavy letters','حروفِ مستعلیہ'],['خ ص ض غ ط ق ظ are always read with a full, heavy sound.','خ ص ض غ ط ق ظ ہمیشہ پُر (موٹے) پڑھے جاتے ہیں۔'],[1,7]],
+[['Rā and the lam of Allah','راء اور لفظ اللہ کا لام'],['Rā is usually heavy with fatha or damma and light with kasra. The lam in Allah is heavy after fatha or damma and light after kasra.','راء زبر یا پیش کے ساتھ عموماً پُر اور زیر کے ساتھ باریک۔ لفظ اللہ کا لام زبر یا پیش کے بعد پُر، زیر کے بعد باریک۔'],[112,1]],
+[['Stopping signs','علاماتِ وقف'],['مـ must stop. لا do not stop. ج either. صلى better to continue. قلى better to stop.','مـ پر ٹھہرنا لازم۔ لا پر نہ ٹھہریں۔ ج پر اختیار ہے۔ صلى پر ملانا بہتر۔ قلى پر ٹھہرنا بہتر۔']]];
+async function rules(){const id=++load;stop();try{await load_q()}catch(e){}if(id!=load||tab!=2)return;clear();
+ // three short examples per coloured rule, taken from Juz 30
+ const ex=r=>{let out='',n=0;for(let s=78;Q&&s<=114&&n<3;s++)for(let a=0;a<Q[s].length&&n<3;a++){const w=Q[s][a],i=w.findIndex(x=>r[0].some(c=>x.includes('class='+c+'>')));if(i<0||w.length>7)continue;n++;
+ out+=`<div class="ar">${w.slice(i,i+2).map(x=>`<span data-t>${mark(x)}</span>`).join(' ')} <button onclick="stop();ayah(${s},${a+1})">▶ ${s}:${a+1}</button></div>`;break}return out};
+ v.innerHTML=`<p>${t(['Listen, repeat aloud, then check with a teacher. ▶ plays the full ayah.','سنیں، بلند آواز سے دہرائیں، پھر استاد کو سنائیں۔ ▶ پوری آیت چلاتا ہے۔'])}</p>`+R.map(r=>`<div class="box"><h3 class="${r[0][0]}">${t(r[2])} (${t(r[1])})</h3><p>${t(r[3])}</p>${ex(r)}</div>`).join('')+X.map(x=>`<div class="box"><h3>${t(x[0])}</h3><p>${t(x[1])}</p>${x[2]?`<button onclick="stop();ayah(${x[2]})">▶ ${x[2].join(':')}</button>`:''}</div>`).join('');paint(v)}
+function makharij(){
+ v.innerHTML=`<p>${t(['Tap a letter to hear a Quranic word containing it, and listen for that letter.','حرف دبائیں، اس حرف والا قرآنی لفظ سنیں اور اس کی آواز پر غور کریں۔'])}</p>`+M.map((m,i)=>`<div class="box">${t(m[1])}<div class="grid">${m[0].split(' ').map((c,j)=>`<button onclick="letter(${i},${j})">${c}</button>`).join('')}</div></div>`).join('')}
+function letter(i,j){const[s,a,w]=M[i][2].split(' ')[j].split('.'),c=M[i][0].split(' ')[j];
+ stop();const one=()=>play(`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(w)}.mp3`);
+ // A teacher's recording of the single letter (letters/ب.mp3) is used first if present
+ let used=0;const fb=()=>{if(!used++)one()};P.onerror=()=>{P.onerror=null;fb()};P.src=`letters/${c}.mp3`;P.play().catch(e=>{if(e.name!='NotAllowedError')fb()})}
+let Q,rep=1,rc='Husary_128kbps',seq=0;
+const word=(s,a,w)=>play(`https://audio.qurancdn.com/wbw/${p(s)}_${p(a)}_${p(w)}.mp3`);
+const stop=()=>{seq++;P.onended=null;P.pause()};
+// Plays one ayah, or with all=true continues to the end of the surah; each ayah repeats "rep" times
+function recite(a,all){stop();const id=seq,s=S;let n=0;
+ const go=()=>{if(id!=seq)return;document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));const e=$('#a'+a);if(!e)return;e.classList.add('now');if(all)e.scrollIntoView({block:'center',behavior:'smooth'});play(`https://everyayah.com/data/${rc}/${p(s)}${p(a)}.mp3`)};
+ P.onended=()=>{if(++n<rep)go();else if(all&&a<Q[s].length){a++;n=0;go()}};go()}
+async function mushaf(){
+ stop();const id=++load,opt=(l,c)=>l.map(([k,n])=>`<option value="${k}" ${k==c?'selected':''}>${n}</option>`).join('');
+ v.innerHTML=`<p>${t(['Surah','سورت'])} <input type="number" min="1" max="114" value="${S}" onchange="S=Math.min(114,Math.max(1,+this.value||1));mushaf()">
+ <select onchange="rc=this.value">${opt([['Husary_128kbps','Husary'],['Husary_Muallim_128kbps','Husary (Muallim)'],['Minshawy_Murattal_128kbps','Minshawi'],['Alafasy_128kbps','Alafasy']],rc)}</select>
+ <select onchange="rep=+this.value">${opt([[1,'1×'],[3,'3×'],[5,'5×']],rep)}</select>
+ <button onclick="recite(1,true)">▶ ${t(['Play surah','پوری سورت'])}</button> <button onclick="stop()">■</button></p>
+ <p>${t(['Tap a word to hear it. Its tajweed rules appear too.','لفظ دبا کر سنیں۔ اس کے تجوید کے قاعدے بھی نظر آئیں گے۔'])}</p><div id="rule" class="box" hidden style="position:sticky;top:0"></div><div id="q">…</div>`;
+ try{if(!Q){const r=await fetch('quran.json');if(!r.ok)throw 0;Q=await r.json()}if(id!=load||tab!=0)return;
+ $('#q').innerHTML=Q[S].map((w,i)=>`<div class="box" id="a${i+1}"><div class="ar" lang="ar">${w.map((x,j)=>`<span data-t data-w="${S},${i+1},${j+1}">${mark(x)}</span>`).join(' ')} ﴿${i+1}﴾</div><button onclick="recite(${i+1})">▶ ${t(['Listen','سنیں'])}</button> <button onclick="stop();record(this)">${t(['Record yourself','اپنی آواز ریکارڈ کریں'])}</button></div>`).join('');clear();paint($('#q'));
+ }catch(e){if(id==load&&$('#q'))$('#q').textContent=t(['quran.json did not load. Check it is uploaded next to index.html.','quran.json لوڈ نہیں ہوا۔'])}}
+v.onclick=e=>{const w=e.target.closest('[data-t]');if(!w)return;const q=$('#rule'),f=R.filter(r=>r[0].some(c=>(w.dataset.r||'').split(' ').includes(c)));
+ if(q){q.hidden=!f.length;q.innerHTML=f.map(r=>`<strong class="${r[0][0]}">${t(r[2])}</strong><br>${t(r[3])}`).join('<br>')}
+ if(w.dataset.w){stop();word(...w.dataset.w.split(',').map(Number))}};
+// Quiz: rule index from its description
+function quiz(){const i=Math.random()*7|0,o=[i,(i+1+(Math.random()*3|0))%7,(i+4+(Math.random()*3|0))%7].sort(()=>Math.random()-.5);
+ v.innerHTML=`<p>${t(['Which rule is this?','یہ کون سا قاعدہ ہے؟'])}</p><div class="box">${t(R[i][3])}</div>`+o.map(k=>`<p><button onclick="this.textContent+=${k==i}?' ✓':' ✗'" >${t(R[k][2])}</button></p>`).join('')+`<button onclick="quiz()">${t(['Next','اگلا'])}</button>`}
+const T=[[['Quran','قرآن'],mushaf],[['Makharij','مخارج'],makharij],[['Rules','قواعد'],rules],[['Quiz','مشق'],quiz]];
+function show(){load++;stop();clear();if(rec&&rec.state=='recording')rec.stop();
+ document.documentElement.lang=U?'ur':'en';document.documentElement.dir=U?'rtl':'ltr';
+ $('#nav').innerHTML=T.map((x,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};show()">${t(x[0])}</button>`).join('')+`<button onclick="U=1-U;try{localStorage.u=U}catch(e){}show()">${U?'English':'اردو'}</button>`;T[tab][1]()}
+show();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
