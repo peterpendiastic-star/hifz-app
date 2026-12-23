@@ -1,1 +1,15 @@
-{"name":"Tarteel Path","short_name":"Tarteel","start_url":"./","display":"standalone","background_color":"#f3f8f5","theme_color":"#0f4c45","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "Tarteel Path | \u062a\u0631\u062a\u06cc\u0644",
+  "short_name": "Tarteel Path",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f8f5",
+  "theme_color": "#0f4c45",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
